@@ -1,0 +1,34 @@
+{
+  "tipos_inmueble": [
+    "vivienda",
+    "casa",
+    "piso",
+    "chalet",
+    "trastero",
+    "garaje",
+    "local",
+    "solar",
+    "terreno"
+  ],
+  "lugares_y_direcciones": [
+    "Cantabria",
+    "Castro-Urdiales",
+    "Islares",
+    "Guriezo",
+    "Bilbao",
+    "Campo Volantin",
+    "Bizkaia"
+  ],
+  "palabras_excluidas": [
+    "concesion administrativa",
+    "derecho de uso"
+  ],
+  "precio_min": 0,
+  "precio_max": 350000,
+  "plataformas": {
+    "boe": true,
+    "aeat_hacienda": true,
+    "seguridad_social": true,
+    "subastas_procuradores": true
+  }
+}
