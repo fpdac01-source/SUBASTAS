@@ -1,0 +1,47 @@
+name: Radar Automático de Subastas de Inmuebles
+
+on:
+  schedule:
+    # Se ejecuta automáticamente todos los días a las 08:00 UTC (09:00 / 10:00 hora España)
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    # Permite ejecutarlo manualmente en cualquier momento con un clic en GitHub Actions
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  buscar-inmuebles:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: 2. Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: 3. Instalar librerías
+        run: pip install -r requirements.txt
+
+      - name: 4. Rastrear BOE, Hacienda, Seguridad Social y Procuradores
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python bot_inmuebles.py
+
+      - name: 5. Actualizar panel web y alertas en GitHub Pages
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/alertas.json docs/index.html
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: nuevas alertas de inmuebles detectadas [skip ci]" && git push)
