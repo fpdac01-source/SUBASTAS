@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radar de Subastas de Inmuebles (Casas, Viviendas, Trasteros)</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --card-2: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --blue: #2f81f7;
+      --green: #238636;
+      --green-text: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar h1 { margin: 0; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+    .status-pill {
+      background: rgba(63, 185, 80, 0.15);
+      color: var(--green-text);
+      border: 1px solid rgba(63, 185, 80, 0.4);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 20px; }
+
+    .alert-toast {
+      background: linear-gradient(90deg, #1f6feb, #238636);
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .alert-toast h2 { margin: 0 0 4px; font-size: 1.05rem; }
+    .alert-toast p { margin: 0; font-size: 0.9rem; opacity: 0.95; }
+
+    .layout { display: grid; grid-template-columns: 380px 1fr; gap: 22px; }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .panel h3 { margin: 0 0 14px; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: #c9d1d9; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+
+    .chips-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 8px;
+      min-height: 44px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      background: rgba(47, 129, 247, 0.18);
+      color: #79c0ff;
+      border: 1px solid rgba(47, 129, 247, 0.35);
+      padding: 3px 10px;
+      border-radius: 16px;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.addr {
+      background: rgba(63, 185, 80, 0.16);
+      color: #7ee787;
+      border-color: rgba(63, 185, 80, 0.35);
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-weight: bold;
+      padding: 0;
+      font-size: 0.95rem;
+    }
+
+    .add-row { display: flex; gap: 6px; margin-bottom: 14px; }
+    input[type="text"], input[type="number"], input[type="password"], select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    .btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: #8b949e; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-success { background: var(--green); border-color: var(--green); color: #fff; width: 100%; padding: 10px; font-size: 0.95rem; }
+
+    .quick-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+    .quick-tag {
+      background: #21262d;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2px 9px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .quick-tag:hover { color: var(--text); border-color: var(--blue); }
+
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; font-size: 0.85rem; }
+    .checks label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; cursor: pointer; }
+
+    .feed-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .auction-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .auction-card.is-new { border-left-color: var(--green-text); background: #131d19; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .badge-plat { background: rgba(47, 129, 247, 0.16); color: #79c0ff; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; }
+    .badge-new { background: var(--green); color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 700; }
+    .price-tag { color: var(--green-text); font-weight: 700; font-size: 1rem; }
+    .auction-title { font-size: 1.05rem; font-weight: 700; margin: 4px 0 6px; }
+    .auction-addr { color: #7ee787; font-size: 0.88rem; margin-bottom: 8px; font-weight: 500; }
+    .auction-desc { color: var(--muted); font-size: 0.86rem; margin-bottom: 10px; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.82rem; color: var(--muted); }
+    .card-footer a { color: #58a6ff; text-decoration: none; font-weight: 600; }
+
+    .gh-sync-box {
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 14px;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🏠 Radar Automático de Subastas de Inmuebles</h1>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span class="status-pill" id="lastRunBadge">Vigilancia diaria activa en GitHub</span>
+    <button class="btn" onclick="activarNotificacionesNavegador()">🔔 Activar avisos en pantalla</button>
+  </div>
+</div>
+
+<div class="container">
+  <div id="bannerAviso" class="alert-toast" style="display:none;">
+    <div>
+      <h2 id="bannerTitulo">🔔 ¡Nueva subasta encontrada con tus características!</h2>
+      <p id="bannerTexto">Se han detectado inmuebles que coinciden con tus lugares y direcciones.</p>
+    </div>
+    <button class="btn" style="background:rgba(0,0,0,0.3);color:#fff;border:none;" onclick="document.getElementById('bannerAviso').style.display='none'">Entendido</button>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <h3>⚙️ Mis Intereses (Inmuebles y Dirección)</h3>
+
+      <label>1. ¿Qué tipo de inmueble buscas?</label>
+      <div class="hint">Añade casas, viviendas, trasteros, garajes, solares...</div>
+      <div class="chips-box" id="tiposChips"></div>
+      <div class="add-row">
+        <input type="text" id="inputTipo" placeholder="Ej: trastero, casa, chalet..." onkeydown="if(event.key==='Enter') agregarTipo()">
+        <button class="btn btn-primary" onclick="agregarTipo()">+ Añadir</button>
+      </div>
+      <div class="quick-tags">
+        <span class="quick-tag" onclick="agregarTipoRapido('casa')">+ casa</span>
+        <span class="quick-tag" onclick="agregarTipoRapido('vivienda')">+ vivienda</span>
+        <span class="quick-tag" onclick="agregarTipoRapido('piso')">+ piso</span>
+        <span class="quick-tag" onclick="agregarTipoRapido('trastero')">+ trastero</span>
+        <span class="quick-tag" onclick="agregarTipoRapido('garaje')">+ garaje</span>
+        <span class="quick-tag" onclick="agregarTipoRapido('solar')">+ solar</span>
+      </div>
+
+      <label>2. ¿En qué lugar o dirección?</label>
+      <div class="hint">Puedes poner provincia, pueblo, barrio o calle exacta.</div>
+      <div class="chips-box" id="lugaresChips"></div>
+      <div class="add-row">
+        <input type="text" id="inputLugar" placeholder="Ej: Castro-Urdiales, Calle Mayor, Bilbao..." onkeydown="if(event.key==='Enter') agregarLugar()">
+        <button class="btn btn-primary" onclick="agregarLugar()">+ Añadir</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+        <div>
+          <label>Precio mín. (€)</label>
+          <input type="number" id="precioMin" value="0">
+        </div>
+        <div>
+          <label>Precio máx. (€)</label>
+          <input type="number" id="precioMax" value="350000">
+        </div>
+      </div>
+
+      <label>3. Plataformas a vigilar automáticamente</label>
+      <div class="checks">
+        <label><input type="checkbox" id="platBoe" checked> BOE Subastas</label>
+        <label><input type="checkbox" id="platAeat" checked> Hacienda (AEAT)</label>
+        <label><input type="checkbox" id="platSs" checked> Seguridad Social</label>
+        <label><input type="checkbox" id="platProc" checked> Procuradores</label>
+      </div>
+
+      <button class="btn btn-success" onclick="guardarYGuardarEnGitHub()">💾 Guardar y Aplicar Búsqueda</button>
+
+      <div class="gh-sync-box">
+        <strong>🔗 Sincronización con tu GitHub (opcional para guardar desde aquí):</strong>
+        <p style="margin:6px 0;color:var(--muted);">Si pones tu repositorio (ej. <code>usuario/radar-subastas</code>) y un Token de GitHub, al pulsar <em>Guardar</em> se actualiza <code>config.json</code> en tu nube automáticamente.</p>
+        <input type="text" id="ghRepo" placeholder="usuario/nombre-repositorio" style="margin-bottom:6px;">
+        <input type="password" id="ghToken" placeholder="GitHub Personal Access Token (ghp_...)">
+      </div>
+    </div>
+
+    <div>
+      <div class="feed-header">
+        <h3 style="margin:0;">🔔 Avisos de Subastas Detectadas (<span id="totalContador">0</span>)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="filtroTexto" placeholder="Filtrar resultados..." style="width:200px;" oninput="renderizarSubastas()">
+          <select id="filtroPlataforma" style="width:170px;" onchange="renderizarSubastas()">
+            <option value="ALL">Todas las plataformas</option>
+            <option value="BOE">BOE</option>
+            <option value="Hacienda (AEAT)">Hacienda (AEAT)</option>
+            <option value="Seguridad Social">Seguridad Social</option>
+            <option value="Subastas Procuradores">Procuradores</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="listaSubastas"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const INITIAL_CONFIG = {
+  "tipos_inmueble": [
+    "vivienda",
+    "casa",
+    "piso",
+    "chalet",
+    "trastero",
+    "garaje",
+    "local",
+    "solar",
+    "terreno"
+  ],
+  "lugares_y_direcciones": [
+    "Cantabria",
+    "Castro-Urdiales",
+    "Islares",
+    "Guriezo",
+    "Bilbao",
+    "Campo Volantin",
+    "Bizkaia"
+  ],
+  "palabras_excluidas": [
+    "concesion administrativa",
+    "derecho de uso"
+  ],
+  "precio_min": 0,
+  "precio_max": 350000,
+  "plataformas": {
+    "boe": true,
+    "aeat_hacienda": true,
+    "seguridad_social": true,
+    "subastas_procuradores": true
+  }
+}
+;
+  const INITIAL_AUCTIONS = [];
+  const LAST_RUN = "Pendiente de primera ejecución en GitHub Actions";
+
+  let config = JSON.parse(localStorage.getItem('radar_inmuebles_cfg')) || INITIAL_CONFIG;
+  let auctions = INITIAL_AUCTIONS || [];
+
+  document.getElementById('lastRunBadge').innerText = `Último rastreo automático: ${LAST_RUN}`;
+  document.getElementById('ghRepo').value = localStorage.getItem('gh_repo') || '';
+  document.getElementById('ghToken').value = localStorage.getItem('gh_token') || '';
+
+  function renderChips() {
+    const tBox = document.getElementById('tiposChips');
+    tBox.innerHTML = config.tipos_inmueble.map((t, i) =>
+      `<span class="chip">🏠 ${t} <button onclick="quitarTipo(${i})">×</button></span>`
+    ).join('');
+
+    const lBox = document.getElementById('lugaresChips');
+    lBox.innerHTML = config.lugares_y_direcciones.map((l, i) =>
+      `<span class="chip addr">📍 ${l} <button onclick="quitarLugar(${i})">×</button></span>`
+    ).join('');
+
+    document.getElementById('precioMin').value = config.precio_min || 0;
+    document.getElementById('precioMax').value = config.precio_max || '';
+    document.getElementById('platBoe').checked = config.plataformas.boe;
+    document.getElementById('platAeat').checked = config.plataformas.aeat_hacienda;
+    document.getElementById('platSs').checked = config.plataformas.seguridad_social;
+    document.getElementById('platProc').checked = config.plataformas.subastas_procuradores;
+  }
+
+  function agregarTipo() {
+    const inp = document.getElementById('inputTipo');
+    const val = inp.value.trim();
+    if (val && !config.tipos_inmueble.includes(val)) {
+      config.tipos_inmueble.push(val);
+      inp.value = '';
+      renderChips();
+    }
+  }
+  function agregarTipoRapido(val) {
+    if (!config.tipos_inmueble.includes(val)) {
+      config.tipos_inmueble.push(val);
+      renderChips();
+    }
+  }
+  function quitarTipo(idx) {
+    config.tipos_inmueble.splice(idx, 1);
+    renderChips();
+  }
+
+  function agregarLugar() {
+    const inp = document.getElementById('inputLugar');
+    const val = inp.value.trim();
+    if (val && !config.lugares_y_direcciones.includes(val)) {
+      config.lugares_y_direcciones.push(val);
+      inp.value = '';
+      renderChips();
+    }
+  }
+  function quitarLugar(idx) {
+    config.lugares_y_direcciones.splice(idx, 1);
+    renderChips();
+  }
+
+  function normalizar(str) {
+    return (str || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function renderizarSubastas() {
+    const q = normalizar(document.getElementById('filtroTexto').value);
+    const plat = document.getElementById('filtroPlataforma').value;
+    const cont = document.getElementById('listaSubastas');
+
+    const filtradas = auctions.filter(s => {
+      if (plat !== 'ALL' && s.plataforma !== plat) return false;
+      const texto = normalizar(`${s.titulo} ${s.direccion_completa} ${s.descripcion}`);
+      if (q && !texto.includes(q)) return false;
+
+      const cumpleTipo = config.tipos_inmueble.length === 0 || config.tipos_inmueble.some(t => texto.includes(normalizar(t)));
+      const cumpleLugar = config.lugares_y_direcciones.length === 0 || config.lugares_y_direcciones.some(l => texto.includes(normalizar(l)));
+      return cumpleTipo && cumpleLugar;
+    });
+
+    document.getElementById('totalContador').innerText = filtradas.length;
+
+    if (filtradas.length === 0) {
+      cont.innerHTML = `<div class="panel" style="text-align:center;color:var(--muted);padding:32px;">
+        <p style="font-size:1.05rem;margin-bottom:6px;">No hay subastas activas con esos filtros todavía.</p>
+        <p style="font-size:0.86rem;">En cuanto salga una subasta de <strong>${config.tipos_inmueble.join(', ')}</strong> en <strong>${config.lugares_y_direcciones.join(', ')}</strong>, te llegará un aviso automático aquí y en tus notificaciones.</p>
+      </div>`;
+      return;
+    }
+
+    cont.innerHTML = filtradas.map((s, idx) => {
+      const precio = s.precio ? `${Number(s.precio).toLocaleString('es-ES')} €` : 'Consultar en enlace';
+      const esNueva = idx === 0;
+      return `
+        <div class="auction-card ${esNueva ? 'is-new' : ''}">
+          <div class="card-top">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge-plat">${s.plataforma}</span>
+              ${esNueva ? '<span class="badge-new">¡AVISO RECIENTE!</span>' : ''}
+            </div>
+            <span class="price-tag">${precio}</span>
+          </div>
+          <div class="auction-title">${s.titulo}</div>
+          <div class="auction-addr">📍 ${s.direccion_completa || 'Ver ubicación en ficha'}</div>
+          <div class="auction-desc">${(s.descripcion || '').slice(0, 260)}...</div>
+          <div class="card-footer">
+            <span>Detectada: ${s.detectada_el || LAST_RUN} · Fin: ${s.fecha_fin || 'Consultar'}</span>
+            <a href="${s.url}" target="_blank" rel="noopener">Abrir subasta oficial ↗</a>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function mostrarAviso(titulo, texto) {
+    document.getElementById('bannerTitulo').innerText = titulo;
+    document.getElementById('bannerTexto').innerText = texto;
+    document.getElementById('bannerAviso').style.display = 'flex';
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(titulo, { body: texto });
+    }
+  }
+
+  function activarNotificacionesNavegador() {
+    if (!("Notification" in window)) {
+      alert("Tu navegador no soporta notificaciones de escritorio.");
+      return;
+    }
+    Notification.requestPermission().then(perm => {
+      if (perm === "granted") {
+        mostrarAviso("🔔 Avisos activados", "Te avisaremos con un mensaje cuando aparezca una subasta con tus características.");
+      }
+    });
+  }
+
+  async function guardarYGuardarEnGitHub() {
+    config.precio_min = Number(document.getElementById('precioMin').value) || 0;
+    config.precio_max = Number(document.getElementById('precioMax').value) || null;
+    config.plataformas = {
+      boe: document.getElementById('platBoe').checked,
+      aeat_hacienda: document.getElementById('platAeat').checked,
+      seguridad_social: document.getElementById('platSs').checked,
+      subastas_procuradores: document.getElementById('platProc').checked
+    };
+
+    localStorage.setItem('radar_inmuebles_cfg', JSON.stringify(config));
+    renderizarSubastas();
+
+    const repo = document.getElementById('ghRepo').value.trim();
+    const token = document.getElementById('ghToken').value.trim();
+    localStorage.setItem('gh_repo', repo);
+    localStorage.setItem('gh_token', token);
+
+    if (repo && token) {
+      try {
+        const apiUrl = `https://api.github.com/repos/${repo}/contents/config.json`;
+        const getRes = await fetch(apiUrl, { headers: { Authorization: `Bearer ${token}` } });
+        const fileData = await getRes.json();
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(config, null, 2))));
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: 'chore: actualizar inmuebles y direcciones vigiladas desde la web',
+            content: encoded,
+            sha: fileData.sha
+          })
+        });
+
+        if (putRes.ok) {
+          mostrarAviso("✅ Guardado en GitHub", "Tus inmuebles y direcciones ya están sincronizados con el robot automático.");
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    mostrarAviso("✅ Filtros aplicados", "Se han actualizado tus preferencias de inmuebles y direcciones.");
+  }
+
+  renderChips();
+  renderizarSubastas();
+
+  if (auctions.length > 0) {
+    const ultimaIdVista = localStorage.getItem('ultima_subasta_vista');
+    if (ultimaIdVista !== auctions[0].id) {
+      localStorage.setItem('ultima_subasta_vista', auctions[0].id);
+      mostrarAviso(
+        `🏠 ¡Nueva subasta encontrada en ${auctions[0].plataforma}!`,
+        `${auctions[0].titulo} — ${auctions[0].direccion_completa}`
+      );
+    }
+  }
+</script>
+</body>
+</html>
