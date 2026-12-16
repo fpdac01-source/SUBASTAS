@@ -2,8 +2,9 @@ name: Radar Automático de Subastas de Inmuebles
 
 on:
   schedule:
-    # Se ejecuta automáticamente todos los días a las 08:00 UTC (09:00 / 10:00 hora España)
+    # Dos veces al día: 08:00 y 18:00 UTC (09:00 y 19:00 en invierno en España)
     - cron: '0 8 * * *'
+    - cron: '0 18 * * *'
   workflow_dispatch:
     # Permite ejecutarlo manualmente en cualquier momento con un clic en GitHub Actions
 
@@ -18,6 +19,7 @@ concurrency:
 jobs:
   buscar-inmuebles:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: 1. Descargar repositorio
@@ -32,7 +34,7 @@ jobs:
       - name: 3. Instalar librerías
         run: pip install -r requirements.txt
 
-      - name: 4. Rastrear BOE, Hacienda, Seguridad Social y Procuradores
+      - name: 4. Descargar todas las subastas de España y buscar tus coincidencias
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -47,7 +49,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add data/alertas.json docs/index.html
+          git add data/alertas.json docs/index.html docs/subastas.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: nuevas alertas de inmuebles detectadas [skip ci]"
             # Por si has cambiado config.json desde la web mientras corría el robot
