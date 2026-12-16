@@ -1,0 +1,14 @@
+{
+  "name": "radar-subastas-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Envoltorio Android (Capacitor) de la web del Radar de Subastas",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0"
+  }
+}

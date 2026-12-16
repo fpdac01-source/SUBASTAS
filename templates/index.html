@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Radar de Subastas de Inmuebles (Casas, Viviendas, Trasteros)</title>
+  <meta name="theme-color" content="#0d1117">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     :root {
       --bg: #0d1117;
@@ -491,6 +495,10 @@
 
   renderChips();
   renderizarSubastas();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 
   if (auctions.length > 0) {
     const ultimaIdVista = localStorage.getItem('ultima_subasta_vista');

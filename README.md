@@ -34,3 +34,11 @@ config.json                            → tus inmuebles, lugares y precios
 ```
 
 > Para no recibir una avalancha de avisos, el robot envía como máximo 15 por ejecución (`MAX_AVISOS_POR_EJECUCION` en `bot_inmuebles.py`); el resto aparece igualmente en la web.
+
+## 📱 App para Android (APK)
+El robot **"Compilar APK Android"** (`.github/workflows/build_apk.yml`) crea la app con Capacitor y la publica en **Releases → "Radar Subastas · APK Android"**.
+1. Descarga `RadarSubastas.apk` desde el móvil e instálala (Android pedirá permitir apps de origen desconocido).
+2. La app abre la web del radar en GitHub Pages, así que siempre muestra las últimas alertas sin reinstalar nada.
+3. Para recompilarla: pestaña **Actions → Compilar APK Android → Run workflow** (también se recompila sola al cambiar la carpeta `android/`).
+
+También puedes instalar la web directamente desde Chrome (menú ⋮ → *Instalar aplicación*), ya que es una PWA.
