@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Radar de Subastas de Inmuebles (Casas, Viviendas, Trasteros)</title>
+  <title>Radar de Subastas · Toda España</title>
   <meta name="theme-color" content="#0d1117">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
@@ -194,12 +194,21 @@
       margin-top: 14px;
       font-size: 0.82rem;
     }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    .tab.active { color: #fff; background: var(--blue); border-color: var(--blue); }
+    .filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .filtros label { margin-bottom: 4px; }
+    .resumen-busqueda { color: var(--muted); font-size: 0.88rem; margin: 6px 0 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge-estado { background: rgba(210, 153, 34, 0.18); color: #e3b341; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+    .datos-mini { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
+    .datos-mini b { color: var(--text); font-weight: 600; }
   </style>
 </head>
 <body>
 
 <div class="topbar">
-  <h1>🏠 Radar Automático de Subastas de Inmuebles</h1>
+  <h1>🏠 Radar de Subastas · Toda España</h1>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
     <span class="status-pill" id="lastRunBadge">Vigilancia diaria activa en GitHub</span>
     <button class="btn" onclick="activarNotificacionesNavegador()">🔔 Activar avisos en pantalla</button>
@@ -207,6 +216,53 @@
 </div>
 
 <div class="container">
+  <div class="tabs">
+    <button class="tab active" id="tabBuscar" onclick="verPestana('buscar')">🔎 Buscar en toda España</button>
+    <button class="tab" id="tabAvisos" onclick="verPestana('avisos')">🔔 Mis avisos</button>
+  </div>
+
+  <div id="vistaBuscar">
+    <div class="panel" style="margin-bottom:16px;">
+      <h3>🔎 Subastas activas en España <span style="font-weight:400;color:var(--muted);font-size:0.85rem;">(Portal de Subastas del BOE: juzgados, Hacienda, notarios y administraciones)</span></h3>
+      <div class="filtros">
+        <div><label>Buscar texto</label><input type="text" id="bTexto" placeholder="Ej: ático, Calle Mayor, 39700..." oninput="buscar()"></div>
+        <div><label>Provincia</label><select id="bProvincia" onchange="buscar()"><option value="">Toda España</option></select></div>
+        <div><label>Localidad</label><input type="text" id="bLocalidad" placeholder="Ej: Castro-Urdiales" oninput="buscar()"></div>
+        <div><label>Tipo de bien</label><select id="bTipo" onchange="buscar()"><option value="">Todos</option></select></div>
+        <div><label>Quién subasta</label><select id="bOrigen" onchange="buscar()">
+          <option value="">Todos</option>
+          <option>Hacienda (AEAT)</option>
+          <option>Judicial</option>
+          <option>Otras administraciones tributarias</option>
+          <option>Notarial</option>
+          <option>Administrativa general</option>
+        </select></div>
+        <div><label>Estado</label><select id="bEstado" onchange="buscar()">
+          <option value="">Todas</option>
+          <option>Celebrándose</option>
+          <option>Próxima apertura</option>
+        </select></div>
+        <div><label>Precio mín. (€)</label><input type="number" id="bMin" placeholder="0" oninput="buscar()"></div>
+        <div><label>Precio máx. (€)</label><input type="number" id="bMax" placeholder="Sin límite" oninput="buscar()"></div>
+        <div><label>Ordenar por</label><select id="bOrden" onchange="buscar()">
+          <option value="fin">Terminan antes</option>
+          <option value="nuevas">Publicadas más recientes</option>
+          <option value="barato">Precio: de menor a mayor</option>
+          <option value="caro">Precio: de mayor a menor</option>
+        </select></div>
+        <div style="display:flex;align-items:flex-end;"><label style="display:flex;gap:6px;align-items:center;font-weight:400;cursor:pointer;margin:0 0 8px;"><input type="checkbox" id="bSoloNuevas" onchange="buscar()"> Solo nuevas (últimos 3 días)</label></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" onclick="limpiarBusqueda()">Limpiar filtros</button>
+        <button class="btn btn-primary" onclick="guardarBusquedaComoAviso()">🔔 Avisarme de subastas como estas</button>
+      </div>
+    </div>
+    <div class="resumen-busqueda"><span id="bResumen">Cargando subastas de toda España...</span><span id="bActualizado"></span></div>
+    <div id="bLista"></div>
+    <div style="text-align:center;margin:14px 0 30px;"><button class="btn" id="bMas" style="display:none;" onclick="verMas()">Ver más resultados</button></div>
+  </div>
+
+  <div id="vistaAvisos" style="display:none;">
   <div id="bannerAviso" class="alert-toast" style="display:none;">
     <div>
       <h2 id="bannerTitulo">🔔 ¡Nueva subasta encontrada con tus características!</h2>
@@ -279,7 +335,9 @@
           <input type="text" id="filtroTexto" placeholder="Filtrar resultados..." style="width:200px;" oninput="renderizarSubastas()">
           <select id="filtroPlataforma" style="width:170px;" onchange="renderizarSubastas()">
             <option value="ALL">Todas las plataformas</option>
-            <option value="BOE">BOE</option>
+            <option value="BOE · Judicial">BOE · Judicial</option>
+            <option value="BOE · Notarial">BOE · Notarial</option>
+            <option value="BOE · Otras administraciones tributarias">BOE · Otras adm. tributarias</option>
             <option value="Hacienda (AEAT)">Hacienda (AEAT)</option>
             <option value="Seguridad Social">Seguridad Social</option>
             <option value="Subastas Procuradores">Procuradores</option>
@@ -289,6 +347,7 @@
 
       <div id="listaSubastas"></div>
     </div>
+  </div>
   </div>
 </div>
 
@@ -495,6 +554,156 @@
 
   renderChips();
   renderizarSubastas();
+
+  // ---------- Buscador de todas las subastas de España ----------
+  const PROVINCIAS = ['Araba/Álava','Albacete','Alicante/Alacant','Almería','Asturias','Ávila','Badajoz','Illes Balears','Barcelona','Bizkaia','Burgos','Cáceres','Cádiz','Cantabria','Castellón/Castelló','Ceuta','Ciudad Real','Córdoba','A Coruña','Cuenca','Gipuzkoa','Girona','Granada','Guadalajara','Huelva','Huesca','Jaén','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Las Palmas','Pontevedra','La Rioja','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia/València','Valladolid','Zamora','Zaragoza'];
+  let catalogo = [];
+  let resultados = [];
+  let mostrados = 0;
+  const POR_PAGINA = 40;
+
+  function verPestana(cual) {
+    document.getElementById('vistaBuscar').style.display = cual === 'buscar' ? '' : 'none';
+    document.getElementById('vistaAvisos').style.display = cual === 'avisos' ? '' : 'none';
+    document.getElementById('tabBuscar').classList.toggle('active', cual === 'buscar');
+    document.getElementById('tabAvisos').classList.toggle('active', cual === 'avisos');
+    localStorage.setItem('pestana', cual);
+  }
+
+  function tipoDe(s) {
+    if (s.subtipo && s.clase_bien === 'Inmueble') return s.subtipo;
+    if (s.clase_bien && s.clase_bien.startsWith('Veh')) return 'Vehículos';
+    return s.clase_bien ? 'Otros bienes' : 'Sin indicar';
+  }
+
+  async function cargarCatalogo() {
+    try {
+      const r = await fetch('subastas.json', { cache: 'no-store' });
+      const datos = await r.json();
+      catalogo = datos.subastas || [];
+      document.getElementById('bActualizado').innerText = `Actualizado: ${datos.actualizado || ''}`;
+    } catch (e) {
+      document.getElementById('bResumen').innerText = 'Todavía no hay datos. El robot las descargará en su próxima ejecución.';
+      return;
+    }
+    const selP = document.getElementById('bProvincia');
+    const extra = [...new Set(catalogo.map(s => s.provincia).filter(p => p && !PROVINCIAS.includes(p)))];
+    selP.innerHTML = '<option value="">Toda España</option>' + [...PROVINCIAS, ...extra].map(p => `<option>${esc(p)}</option>`).join('');
+    const orden = ['Vivienda','Local comercial','Garaje','Trastero','Nave industrial','Solar','Finca rústica','Otros','Vehículos','Otros bienes','Sin indicar'];
+    const tipos = [...new Set(catalogo.map(tipoDe))].sort((a, b) => (orden.indexOf(a) + 1 || 99) - (orden.indexOf(b) + 1 || 99));
+    document.getElementById('bTipo').innerHTML = '<option value="">Todos</option>' +
+      tipos.map(t => `<option value="${esc(t)}">${esc(t === 'Otros' ? 'Otros inmuebles' : t)} (${catalogo.filter(s => tipoDe(s) === t).length})</option>`).join('');
+    const guardados = JSON.parse(localStorage.getItem('filtros_buscador') || '{}');
+    for (const [id, v] of Object.entries(guardados)) {
+      const el = document.getElementById(id);
+      if (el) el.type === 'checkbox' ? (el.checked = v) : (el.value = v);
+    }
+    buscar();
+  }
+
+  const CAMPOS_BUSQUEDA = ['bTexto','bProvincia','bLocalidad','bTipo','bOrigen','bEstado','bMin','bMax','bOrden','bSoloNuevas'];
+
+  function buscar() {
+    const v = id => document.getElementById(id).value;
+    const guardar = {};
+    CAMPOS_BUSQUEDA.forEach(id => { const el = document.getElementById(id); guardar[id] = el.type === 'checkbox' ? el.checked : el.value; });
+    localStorage.setItem('filtros_buscador', JSON.stringify(guardar));
+
+    const q = normalizar(v('bTexto')), loc = normalizar(v('bLocalidad'));
+    const prov = v('bProvincia'), tipo = v('bTipo'), origen = v('bOrigen'), estado = v('bEstado');
+    const min = Number(v('bMin')) || 0, max = Number(v('bMax')) || 0;
+    const soloNuevas = document.getElementById('bSoloNuevas').checked;
+    const hace3dias = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+
+    resultados = catalogo.filter(s => {
+      if (prov && s.provincia !== prov) return false;
+      if (tipo && tipoDe(s) !== tipo) return false;
+      if (origen && s.origen !== origen) return false;
+      if (estado && s.estado !== estado) return false;
+      if (min && !(s.precio >= min)) return false;
+      if (max && !(s.precio <= max)) return false;
+      if (soloNuevas && !((s.detectada_el || '') >= hace3dias)) return false;
+      if (loc && !normalizar(`${s.localidad} ${s.direccion}`).includes(loc)) return false;
+      if (q && !normalizar(`${s.titulo} ${s.descripcion} ${s.direccion_completa} ${s.autoridad} ${s.id}`).includes(q)) return false;
+      return true;
+    });
+    const orden = v('bOrden');
+    const precio = s => (s.precio == null ? Infinity : s.precio);
+    if (orden === 'nuevas') resultados.sort((a, b) => (b.fecha_inicio || '').localeCompare(a.fecha_inicio || ''));
+    else if (orden === 'barato') resultados.sort((a, b) => precio(a) - precio(b));
+    else if (orden === 'caro') resultados.sort((a, b) => (b.precio || 0) - (a.precio || 0));
+    else resultados.sort((a, b) => (a.fecha_fin || '9').localeCompare(b.fecha_fin || '9'));
+
+    document.getElementById('bResumen').innerText =
+      `${resultados.length.toLocaleString('es-ES')} subastas encontradas de ${catalogo.length.toLocaleString('es-ES')} activas en España`;
+    document.getElementById('bLista').innerHTML = '';
+    mostrados = 0;
+    verMas();
+  }
+
+  function fecha(iso) {
+    if (!iso) return 'Consultar';
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function euros(n) { return n == null ? 'Consultar' : `${Number(n).toLocaleString('es-ES', { maximumFractionDigits: 2 })} €`; }
+
+  function verMas() {
+    const trozo = resultados.slice(mostrados, mostrados + POR_PAGINA);
+    const hace3dias = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+    document.getElementById('bLista').insertAdjacentHTML('beforeend', trozo.map(s => `
+      <div class="auction-card ${(s.detectada_el || '') >= hace3dias ? 'is-new' : ''}">
+        <div class="card-top">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="badge-plat">${esc(s.origen)}</span>
+            <span class="badge-estado">${esc(s.estado)}</span>
+            ${(s.detectada_el || '') >= hace3dias ? '<span class="badge-new">NUEVA</span>' : ''}
+          </div>
+          <span class="price-tag">${esc(euros(s.precio))}</span>
+        </div>
+        <div class="auction-title">${esc(s.titulo)}</div>
+        <div class="auction-addr">📍 ${esc(s.direccion_completa || 'Ver ubicación en la ficha')}</div>
+        <div class="datos-mini">
+          <span>Tasación: <b>${esc(euros(s.tasacion))}</b></span>
+          <span>Depósito: <b>${esc(euros(s.deposito))}</b></span>
+          <span>Subasta: <b>${esc(s.autoridad || s.tipo_subasta || '')}</b></span>
+        </div>
+        <div class="auction-desc">${esc((s.descripcion || '').slice(0, 260))}${(s.descripcion || '').length > 260 ? '...' : ''}</div>
+        <div class="card-footer">
+          <span>${esc(s.id)} · Empieza: ${esc(fecha(s.fecha_inicio))} · Termina: <b style="color:var(--text)">${esc(fecha(s.fecha_fin))}</b></span>
+          <a href="${urlSegura(s.url)}" target="_blank" rel="noopener">Abrir subasta oficial ↗</a>
+        </div>
+      </div>`).join(''));
+    mostrados += trozo.length;
+    document.getElementById('bMas').style.display = mostrados < resultados.length ? '' : 'none';
+    if (!resultados.length && catalogo.length) {
+      document.getElementById('bLista').innerHTML = '<div class="panel" style="text-align:center;color:var(--muted);padding:28px;">No hay subastas activas con esos filtros. Prueba a quitar alguno.</div>';
+    }
+  }
+
+  function limpiarBusqueda() {
+    CAMPOS_BUSQUEDA.forEach(id => { const el = document.getElementById(id); el.type === 'checkbox' ? (el.checked = false) : (el.value = id === 'bOrden' ? 'fin' : ''); });
+    buscar();
+  }
+
+  // Pasa la provincia/localidad, el tipo y el precio de la búsqueda a "Mis avisos"
+  function guardarBusquedaComoAviso() {
+    const v = id => document.getElementById(id).value.trim();
+    const lugar = v('bLocalidad') || v('bProvincia');
+    const tipo = v('bTipo');
+    if (!lugar && !tipo) { alert('Elige al menos una provincia, una localidad o un tipo de bien.'); return; }
+    if (lugar && !config.lugares_y_direcciones.includes(lugar)) config.lugares_y_direcciones.push(lugar);
+    const palabra = { 'Local comercial': 'local', 'Nave industrial': 'nave', 'Finca rústica': 'finca' }[tipo] || tipo.toLowerCase();
+    if (tipo && !['vehículos', 'otros bienes', 'sin indicar', 'otros'].includes(palabra) && !config.tipos_inmueble.includes(palabra)) config.tipos_inmueble.push(palabra);
+    if (v('bMin')) config.precio_min = Number(v('bMin'));
+    if (v('bMax')) config.precio_max = Number(v('bMax'));
+    renderChips();
+    verPestana('avisos');
+    mostrarAviso('🔔 Añadido a tus avisos', 'Revisa tus intereses y pulsa "Guardar y Aplicar Búsqueda" para que el robot te avise de las nuevas.');
+  }
+
+  verPestana(localStorage.getItem('pestana') || 'buscar');
+  cargarCatalogo();
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

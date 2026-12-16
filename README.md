@@ -2,6 +2,14 @@
 
 Aplicación lista para subir a **GitHub** que vigila diariamente **BOE, Hacienda (AEAT), Seguridad Social y Subastas Procuradores** buscando **casas, viviendas, trasteros, garajes o solares** en los **lugares y direcciones exactas** que tú le indiques.
 
+## 🔎 Buscador de todas las subastas de España
+
+La app tiene una pestaña **"Buscar en toda España"** con todas las subastas activas (celebrándose y de próxima apertura) del **Portal de Subastas del BOE**, que es donde publican los juzgados, los notarios, **Hacienda (AEAT)**, las demás administraciones tributarias (ayuntamientos, diputaciones, haciendas forales) y otras administraciones.
+
+Puedes filtrar por provincia, localidad, tipo de bien (vivienda, garaje, trastero, local, solar, vehículos...), quién subasta, estado y precio. Con el botón **"Avisarme de subastas como estas"** la búsqueda pasa a *Mis avisos* para que el robot te avise de las nuevas.
+
+El robot descarga el listado dos veces al día en `docs/subastas.json` (solo abre la ficha de las subastas nuevas).
+
 ## 🔔 ¿Cómo te avisa cuando sale una subasta con tus características?
 
 Cada vez que el robot encuentra una subasta nueva que coincide con tus inmuebles y direcciones, dispara automáticamente:
@@ -26,7 +34,8 @@ Cada vez que el robot encuentra una subasta nueva que coincide con tus inmuebles
 .github/workflows/radar_inmuebles.yml  → robot diario (GitHub Actions)
 bot_inmuebles.py                       → programa principal
 filter_engine.py / notifier.py         → filtros y avisos (Issues, Telegram, email)
-scrapers/                              → BOE, Hacienda, Seguridad Social, Procuradores
+scrapers/                              → Portal de Subastas BOE (toda España), Seguridad Social, Procuradores
+docs/subastas.json                     → todas las subastas activas de España (buscador)
 templates/index.html                   → plantilla de la web
 docs/index.html                        → web generada (GitHub Pages)
 data/alertas.json                      → subastas ya avisadas
