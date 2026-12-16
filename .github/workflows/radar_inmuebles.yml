@@ -11,6 +11,10 @@ permissions:
   contents: write
   issues: write
 
+concurrency:
+  group: radar-inmuebles
+  cancel-in-progress: false
+
 jobs:
   buscar-inmuebles:
     runs-on: ubuntu-latest
@@ -44,4 +48,9 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add data/alertas.json docs/index.html
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: nuevas alertas de inmuebles detectadas [skip ci]" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: nuevas alertas de inmuebles detectadas [skip ci]"
+            # Por si has cambiado config.json desde la web mientras corría el robot
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

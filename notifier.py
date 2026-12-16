@@ -24,11 +24,13 @@ def enviar_telegram(subasta: dict) -> bool:
     )
 
     try:
-        r = requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": mensaje, "parse_mode": "Markdown"},
-            timeout=15
-        )
+        api = f"https://api.telegram.org/bot{token}/sendMessage"
+        r = requests.post(api, json={"chat_id": chat_id, "text": mensaje, "parse_mode": "Markdown"}, timeout=15)
+        if r.status_code != 200:
+            # Títulos con "_", "*" o "[" rompen el formato Markdown: se reenvía como texto plano
+            r = requests.post(api, json={"chat_id": chat_id, "text": mensaje.replace("*", "")}, timeout=15)
+        if r.status_code != 200:
+            print(f"[Telegram Error] {r.status_code}: {r.text[:200]}")
         return r.status_code == 200
     except Exception as e:
         print(f"[Telegram Error] {e}")

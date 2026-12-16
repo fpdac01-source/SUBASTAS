@@ -11,7 +11,7 @@ Cada vez que el robot encuentra una subasta nueva que coincide con tus inmuebles
 
 ## 🚀 Puesta en marcha en GitHub (en 4 pasos)
 
-1. **Sube todos los archivos de este ZIP a un repositorio en GitHub** (incluyendo la carpeta `.github`).
+1. **Sube los archivos respetando las carpetas** (en especial `.github/workflows/`, que es donde GitHub busca el robot).
 2. **Activa permisos de escritura para Actions:**
    - Ve a **Settings → Actions → General → Workflow permissions**, marca **Read and write permissions** y guarda.
 3. **Activa la web en GitHub Pages:**
@@ -20,3 +20,17 @@ Cada vez que el robot encuentra una subasta nueva que coincide con tus inmuebles
    - Puedes añadirlos desde la propia web publicada en GitHub Pages (introduciendo tu `usuario/repo` y un Personal Access Token para guardar directo en `config.json`) o editando `config.json` en GitHub.
 5. **(Opcional) Avisos por Telegram o Email:**
    - Añade en **Settings → Secrets and variables → Actions** los secretos `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `EMAIL_SENDER`, `EMAIL_PASSWORD` y `EMAIL_RECIPIENT`.
+
+## 📁 Estructura del repositorio
+```
+.github/workflows/radar_inmuebles.yml  → robot diario (GitHub Actions)
+bot_inmuebles.py                       → programa principal
+filter_engine.py / notifier.py         → filtros y avisos (Issues, Telegram, email)
+scrapers/                              → BOE, Hacienda, Seguridad Social, Procuradores
+templates/index.html                   → plantilla de la web
+docs/index.html                        → web generada (GitHub Pages)
+data/alertas.json                      → subastas ya avisadas
+config.json                            → tus inmuebles, lugares y precios
+```
+
+> Para no recibir una avalancha de avisos, el robot envía como máximo 15 por ejecución (`MAX_AVISOS_POR_EJECUCION` en `bot_inmuebles.py`); el resto aparece igualmente en la web.

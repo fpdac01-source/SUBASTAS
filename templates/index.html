@@ -262,7 +262,7 @@
 
       <div class="gh-sync-box">
         <strong>🔗 Sincronización con tu GitHub (opcional para guardar desde aquí):</strong>
-        <p style="margin:6px 0;color:var(--muted);">Si pones tu repositorio (ej. <code>usuario/radar-subastas</code>) y un Token de GitHub, al pulsar <em>Guardar</em> se actualiza <code>config.json</code> en tu nube automáticamente.</p>
+        <p style="margin:6px 0;color:var(--muted);">Si pones tu repositorio (ej. <code>usuario/radar-subastas</code>) y un Token de GitHub, al pulsar <em>Guardar</em> se actualiza <code>config.json</code> en tu nube automáticamente. Usa un token <em>fine-grained</em> limitado a este repositorio con permiso <em>Contents: Read and write</em>. Solo se recuerda hasta cerrar el navegador.</p>
         <input type="text" id="ghRepo" placeholder="usuario/nombre-repositorio" style="margin-bottom:6px;">
         <input type="password" id="ghToken" placeholder="GitHub Personal Access Token (ghp_...)">
       </div>
@@ -289,60 +289,27 @@
 </div>
 
 <script>
-  const INITIAL_CONFIG = {
-  "tipos_inmueble": [
-    "vivienda",
-    "casa",
-    "piso",
-    "chalet",
-    "trastero",
-    "garaje",
-    "local",
-    "solar",
-    "terreno"
-  ],
-  "lugares_y_direcciones": [
-    "Cantabria",
-    "Castro-Urdiales",
-    "Islares",
-    "Guriezo",
-    "Bilbao",
-    "Campo Volantin",
-    "Bizkaia"
-  ],
-  "palabras_excluidas": [
-    "concesion administrativa",
-    "derecho de uso"
-  ],
-  "precio_min": 0,
-  "precio_max": 350000,
-  "plataformas": {
-    "boe": true,
-    "aeat_hacienda": true,
-    "seguridad_social": true,
-    "subastas_procuradores": true
-  }
-}
-;
-  const INITIAL_AUCTIONS = [];
-  const LAST_RUN = "Pendiente de primera ejecución en GitHub Actions";
+  const INITIAL_CONFIG = __CONFIG_JSON__;
+  const INITIAL_AUCTIONS = __AUCTIONS_JSON__;
+  const LAST_RUN = "__LAST_RUN__";
 
   let config = JSON.parse(localStorage.getItem('radar_inmuebles_cfg')) || INITIAL_CONFIG;
   let auctions = INITIAL_AUCTIONS || [];
 
   document.getElementById('lastRunBadge').innerText = `Último rastreo automático: ${LAST_RUN}`;
   document.getElementById('ghRepo').value = localStorage.getItem('gh_repo') || '';
-  document.getElementById('ghToken').value = localStorage.getItem('gh_token') || '';
+  localStorage.removeItem('gh_token'); // versiones anteriores lo guardaban de forma permanente
+  document.getElementById('ghToken').value = sessionStorage.getItem('gh_token') || '';
 
   function renderChips() {
     const tBox = document.getElementById('tiposChips');
     tBox.innerHTML = config.tipos_inmueble.map((t, i) =>
-      `<span class="chip">🏠 ${t} <button onclick="quitarTipo(${i})">×</button></span>`
+      `<span class="chip">🏠 ${esc(t)} <button onclick="quitarTipo(${i})">×</button></span>`
     ).join('');
 
     const lBox = document.getElementById('lugaresChips');
     lBox.innerHTML = config.lugares_y_direcciones.map((l, i) =>
-      `<span class="chip addr">📍 ${l} <button onclick="quitarLugar(${i})">×</button></span>`
+      `<span class="chip addr">📍 ${esc(l)} <button onclick="quitarLugar(${i})">×</button></span>`
     ).join('');
 
     document.getElementById('precioMin').value = config.precio_min || 0;
@@ -387,6 +354,14 @@
     renderChips();
   }
 
+  // Escapa texto antes de meterlo en el HTML (los datos vienen de webs externas)
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function urlSegura(u) {
+    return /^https?:\/\//i.test(u || '') ? esc(u) : '#';
+  }
+
   function normalizar(str) {
     return (str || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
@@ -411,7 +386,7 @@
     if (filtradas.length === 0) {
       cont.innerHTML = `<div class="panel" style="text-align:center;color:var(--muted);padding:32px;">
         <p style="font-size:1.05rem;margin-bottom:6px;">No hay subastas activas con esos filtros todavía.</p>
-        <p style="font-size:0.86rem;">En cuanto salga una subasta de <strong>${config.tipos_inmueble.join(', ')}</strong> en <strong>${config.lugares_y_direcciones.join(', ')}</strong>, te llegará un aviso automático aquí y en tus notificaciones.</p>
+        <p style="font-size:0.86rem;">En cuanto salga una subasta de <strong>${esc(config.tipos_inmueble.join(', '))}</strong> en <strong>${esc(config.lugares_y_direcciones.join(', '))}</strong>, te llegará un aviso automático aquí y en tus notificaciones.</p>
       </div>`;
       return;
     }
@@ -423,17 +398,17 @@
         <div class="auction-card ${esNueva ? 'is-new' : ''}">
           <div class="card-top">
             <div style="display:flex;gap:6px;align-items:center;">
-              <span class="badge-plat">${s.plataforma}</span>
+              <span class="badge-plat">${esc(s.plataforma)}</span>
               ${esNueva ? '<span class="badge-new">¡AVISO RECIENTE!</span>' : ''}
             </div>
-            <span class="price-tag">${precio}</span>
+            <span class="price-tag">${esc(precio)}</span>
           </div>
-          <div class="auction-title">${s.titulo}</div>
-          <div class="auction-addr">📍 ${s.direccion_completa || 'Ver ubicación en ficha'}</div>
-          <div class="auction-desc">${(s.descripcion || '').slice(0, 260)}...</div>
+          <div class="auction-title">${esc(s.titulo)}</div>
+          <div class="auction-addr">📍 ${esc(s.direccion_completa || 'Ver ubicación en ficha')}</div>
+          <div class="auction-desc">${esc((s.descripcion || '').slice(0, 260))}...</div>
           <div class="card-footer">
-            <span>Detectada: ${s.detectada_el || LAST_RUN} · Fin: ${s.fecha_fin || 'Consultar'}</span>
-            <a href="${s.url}" target="_blank" rel="noopener">Abrir subasta oficial ↗</a>
+            <span>Detectada: ${esc(s.detectada_el || LAST_RUN)} · Fin: ${esc(s.fecha_fin || 'Consultar')}</span>
+            <a href="${urlSegura(s.url)}" target="_blank" rel="noopener">Abrir subasta oficial ↗</a>
           </div>
         </div>
       `;
@@ -478,7 +453,7 @@
     const repo = document.getElementById('ghRepo').value.trim();
     const token = document.getElementById('ghToken').value.trim();
     localStorage.setItem('gh_repo', repo);
-    localStorage.setItem('gh_token', token);
+    sessionStorage.setItem('gh_token', token); // se borra al cerrar el navegador
 
     if (repo && token) {
       try {
@@ -504,6 +479,8 @@
           mostrarAviso("✅ Guardado en GitHub", "Tus inmuebles y direcciones ya están sincronizados con el robot automático.");
           return;
         }
+        mostrarAviso("⚠️ No se pudo guardar en GitHub", `GitHub respondió ${putRes.status}. Revisa el repositorio y que el token tenga permiso de escritura en Contents.`);
+        return;
       } catch (e) {
         console.error(e);
       }
