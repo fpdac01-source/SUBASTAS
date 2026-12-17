@@ -1,5 +1,38 @@
 [
   {
+    "id": "SUB-JA-2026-264805",
+    "autoridad": "Sección Familia TI Barakaldo. Plz.n 2 - BARAKALDO",
+    "resumen": "VIVIENDA DERECHA-DERECHA DE LA PLANTA TERCERA EN CALLE ISAAC ALBENIZ NÚMERO UNO DE SESTAO",
+    "origen": "Judicial",
+    "estado": "Celebrándose",
+    "tipo_subasta": "JUDICIAL EN VÍA DE APREMIO",
+    "fecha_inicio": "2026-11-13T18:00:00+01:00",
+    "fecha_fin": "2026-12-23T19:14:03+01:00",
+    "lotes": 1,
+    "bienes": 1,
+    "clase_bien": "Inmueble",
+    "subtipo": "Vivienda",
+    "descripcion": "VIVIENDA DERECHA-DERECHA DE LA PLANTA TERCERA EN CALLE ISAAC ALBENIZ NÚMERO UNO DE SESTAO",
+    "direccion": "ISAAC ALBENIZ 1, 3º DCHA",
+    "cp": "48910",
+    "localidad": "SESTAO",
+    "provincia": "Bizkaia",
+    "precio": 259000.0,
+    "tasacion": 259000.0,
+    "deposito": 51800.0,
+    "url": "https://subastas.boe.es/detalleSubasta.php?idSub=SUB-JA-2026-264805",
+    "detectada_el": "2026-12-17 18:27 UTC",
+    "plataforma": "BOE · Judicial",
+    "titulo": "Vivienda en Sestao (Bizkaia)",
+    "direccion_completa": "ISAAC ALBENIZ 1, 3º DCHA - 48910 - SESTAO - Bizkaia",
+    "tipos_coincidentes": [
+      "vivienda"
+    ],
+    "lugares_coincidentes": [
+      "Bizkaia"
+    ]
+  },
+  {
     "id": "SUB-JA-2026-267524",
     "autoridad": "Sección Civil TI Bilbao. Plz.n 13 - BILBAO",
     "resumen": "Vivienda izquierda de la planta cuarta, calle Bidegain nº 7 de Bilbao",
